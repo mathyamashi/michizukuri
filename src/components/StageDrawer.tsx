@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Check, RotateCcw, Sparkles, X } from 'lucide-react';
-import { Difficulty, Impression, ProgressMap, PuzzleDefinition } from '../types/puzzle';
+import { Difficulty, ProgressMap, PuzzleDefinition } from '../types/puzzle';
 
 interface StageDrawerProps {
   open: boolean;
@@ -12,12 +12,6 @@ interface StageDrawerProps {
   onClearChecks: (difficulty: 'all' | Difficulty) => void;
   onClose: () => void;
 }
-
-const IMPRESSION_LABELS: Record<Impression, string> = {
-  easy: 'かんたん',
-  fun: 'おもしろい',
-  hard: 'むずかしい',
-};
 
 export const StageDrawer: React.FC<StageDrawerProps> = ({
   open,
@@ -152,11 +146,6 @@ export const StageDrawer: React.FC<StageDrawerProps> = ({
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">ペンギン {p.obstacles.length}ひき</span>
                   </div>
-                  {rec?.impression && (
-                    <p className="mt-1 text-xs text-[#4B6584]">
-                      かんそう：{IMPRESSION_LABELS[rec.impression]}
-                    </p>
-                  )}
                 </div>
 
                 {rec?.cleared && (

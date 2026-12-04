@@ -7,7 +7,6 @@ interface PuzzleBoardProps {
   puzzle: PuzzleDefinition;
   path: Coord[];
   status: GameStatus;
-  hintCells?: Coord[];
   unreachableCells?: Coord[];
   readOnly?: boolean;
   compact?: boolean;
@@ -20,7 +19,6 @@ export const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
   puzzle,
   path,
   status,
-  hintCells = [],
   unreachableCells = [],
   readOnly = false,
   compact = false,
@@ -34,7 +32,6 @@ export const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
   const lastPointerCellRef = useRef<string | null>(null);
 
   const obstacleSet = new Set(puzzle.obstacles.map(coordKey));
-  const hintSet = new Set(hintCells.map(coordKey));
   const unreachableSet = new Set(unreachableCells.map(coordKey));
 
   const pathIndexMap = new Map<string, number>();
@@ -211,7 +208,6 @@ export const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
               !isVisited &&
               head &&
               isAdjacent(head, coord);
-            const isHinted = hintSet.has(k);
             const isUnreachable = unreachableSet.has(k);
             const isBumped = bumpedKey === k;
 
@@ -225,8 +221,6 @@ export const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
                     ? 'bg-[#E2F1FD]'
                     : isUnreachable
                     ? 'bg-[#FFE4B5]'
-                    : isHinted
-                    ? 'bg-[#FEF08A]'
                     : isVisited
                     ? isStart
                       ? 'bg-gradient-to-br from-[#E6FCF5] to-[#CCFBF1]'
@@ -271,13 +265,8 @@ export const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
                 )}
 
                 {/* Subtle next-step ice affordance dot */}
-                {isNextValid && !isHinted && (
+                {isNextValid && (
                   <span className="pointer-events-none h-2.5 w-2.5 rounded-full bg-[#38BDF8]/40 transition-transform duration-150" />
-                )}
-
-                {/* Hint cell marker */}
-                {isHinted && !isVisited && (
-                  <span className="pointer-events-none h-3.5 w-3.5 rounded-full border-2 border-[#D97706] bg-[#F59E0B]/30" />
                 )}
 
                 {/* Unreachable warning marker */}

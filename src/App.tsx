@@ -4,7 +4,7 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
-  Lightbulb,
+  Home,
   List,
   RotateCcw,
   Sparkles,
@@ -13,6 +13,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { ExampleModal } from './components/ExampleModal';
+import { HomeScreen } from './components/HomeScreen';
 import { PenguinSvg } from './components/PenguinSvg';
 import { PuzzleBoard } from './components/PuzzleBoard';
 import { PWAInstallButton } from './components/PWAInstallButton';
@@ -21,7 +22,6 @@ import {
   Coord,
   Difficulty,
   GameStatus,
-  Impression,
   ProgressMap,
   PuzzleDefinition,
 } from './types/puzzle';
@@ -36,6 +36,7 @@ import {
 import { soundFx } from './utils/sound';
 
 const STORAGE_KEY = 'penguin_path_puzzle_progress_v1';
+const LAST_PUZZLE_KEY = 'penguin_path_last_puzzle_v1';
 
 const CLEAR_MESSAGES = [
   'クリア！がんばったね！',
@@ -55,13 +56,22 @@ function loadProgress(): ProgressMap {
   }
 }
 
+function loadLastPuzzleId(): string | null {
+  try {
+    return localStorage.getItem(LAST_PUZZLE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
+  const [view, setView] = useState<'home' | 'play'>('home');
   const [puzzles, setPuzzles] = useState<PuzzleDefinition[]>(() => [...CURATED_PUZZLES]);
   const [currentPuzzle, setCurrentPuzzle] = useState<PuzzleDefinition>(CURATED_PUZZLES[0]);
+  const [lastPuzzleId, setLastPuzzleId] = useState<string | null>(() => loadLastPuzzleId());
   const [path, setPath] = useState<Coord[]>([CURATED_PUZZLES[0].start]);
   const [status, setStatus] = useState<GameStatus>('PLAYING');
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
-  const [hintCells, setHintCells] = useState<Coord[]>([]);
   const [unreachableCells, setUnreachableCells] = useState<Coord[]>([]);
   const [progress, setProgress] = useState<ProgressMap>(() => loadProgress());
   const [muted, setMuted] = useState(false);
@@ -79,12 +89,12 @@ export default function App() {
 
   // Track active solving time on the current puzzle without showing a stressful timer
   useEffect(() => {
-    if (status === 'CLEARED') return;
+    if (view !== 'play' || status === 'CLEARED') return;
     const timer = window.setInterval(() => {
       setElapsedSeconds((prev) => prev + 1);
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [currentPuzzle.id, status]);
+  }, [view, currentPuzzle.id, status]);
 
   const encouragementMsg = useMemo(() => {
     if (status === 'CLEARED') return null;
@@ -97,7 +107,7 @@ export default function App() {
       'がんばれ！いろいろな みちを ためしてみよう！',
       'おしい！あとすこし！ペンギンも おうえんしてるよ！',
       'がんばれ！いろいろ ためすのが クリアへの 近道だよ！',
-      'あきらめないで！ファイト！つまったら ヒントも つかってね！',
+      'あきらめないで！ゆっくり かんがえてみよう！',
     ];
 
     const tier =
@@ -112,7 +122,7 @@ export default function App() {
     return messages[tier];
   }, [status, elapsedSeconds, stepCount, retryCount, path.length]);
 
-  // Persist progress
+  // Persist progress and last played puzzle
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
@@ -121,16 +131,29 @@ export default function App() {
     }
   }, [progress]);
 
+  useEffect(() => {
+    try {
+      if (lastPuzzleId) {
+        localStorage.setItem(LAST_PUZZLE_KEY, lastPuzzleId);
+      } else {
+        localStorage.removeItem(LAST_PUZZLE_KEY);
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [lastPuzzleId]);
+
   const selectPuzzle = useCallback((puzzle: PuzzleDefinition) => {
     setCurrentPuzzle(puzzle);
+    setLastPuzzleId(puzzle.id);
     setPath([puzzle.start]);
     setStatus('PLAYING');
     setFeedbackMsg(null);
-    setHintCells([]);
     setUnreachableCells([]);
     setRetryCount(0);
     setStepCount(0);
     setElapsedSeconds(0);
+    setView('play');
   }, []);
 
   const handleReset = useCallback(() => {
@@ -141,7 +164,6 @@ export default function App() {
     setPath([currentPuzzle.start]);
     setStatus('PLAYING');
     setFeedbackMsg(null);
-    setHintCells([]);
     setUnreachableCells([]);
   }, [currentPuzzle.start, path.length]);
 
@@ -158,7 +180,6 @@ export default function App() {
         lastClearMsgRef.current = picked;
         setFeedbackMsg(picked);
         setUnreachableCells([]);
-        setHintCells([]);
         soundFx.playClear();
 
         setProgress((prev) => ({
@@ -204,7 +225,6 @@ export default function App() {
       const nextPath = [...path, coord];
       setPath(nextPath);
       setStepCount((prev) => prev + 1);
-      setHintCells([]);
       soundFx.playStep(nextPath.length - 1);
       evaluatePath(nextPath, currentPuzzle);
     },
@@ -218,7 +238,6 @@ export default function App() {
       const nextPath = path.slice(0, index + 1);
       setPath(nextPath);
       setRetryCount((prev) => prev + 1);
-      setHintCells([]);
       soundFx.playBacktrack();
       evaluatePath(nextPath, currentPuzzle);
     },
@@ -235,62 +254,11 @@ export default function App() {
     setFeedbackMsg('ペンギンの いる マスは とおれません！');
   }, []);
 
-  const handleHint = useCallback(() => {
-    if (status === 'CLEARED') return;
-    soundFx.playHint();
-
-    const trapped = findUnreachableCells(currentPuzzle, path);
-    if (trapped.length > 0) {
-      setUnreachableCells(trapped);
-      setFeedbackMsg(
-        `とおれなくなった マス（？）が ${trapped.length}こ あります。もどってみよう！`
-      );
-      return;
-    }
-
-    const sol = currentPuzzle.solution;
-    let matchLen = 0;
-    while (
-      matchLen < path.length &&
-      matchLen < sol.length &&
-      sameCoord(path[matchLen], sol[matchLen])
-    ) {
-      matchLen++;
-    }
-
-    if (matchLen === path.length && matchLen < sol.length) {
-      const nextHints = sol.slice(matchLen, Math.min(matchLen + 2, sol.length));
-      setHintCells(nextHints);
-      setFeedbackMsg('きいろの マスへ すすんでみよう！');
-    } else if (matchLen > 0) {
-      const rewindCell = sol[Math.max(0, matchLen - 1)];
-      const nextStep = sol[matchLen];
-      setHintCells([rewindCell, nextStep]);
-      setFeedbackMsg(
-        `ヒント：${matchLen}マスめ付近から 別のルートを ためしてみよう！`
-      );
-    }
-  }, [status, currentPuzzle, path]);
-
   const handleToggleMute = useCallback(() => {
     const next = !muted;
     setMuted(next);
     soundFx.setMuted(next);
   }, [muted]);
-
-  const handleSetImpression = useCallback(
-    (impression: Impression) => {
-      setProgress((prev) => ({
-        ...prev,
-        [currentPuzzle.id]: {
-          ...prev[currentPuzzle.id],
-          cleared: prev[currentPuzzle.id]?.cleared ?? status === 'CLEARED',
-          impression,
-        },
-      }));
-    },
-    [currentPuzzle.id, status]
-  );
 
   const handleGenerateRandom = useCallback(
     (difficulty: Difficulty = currentPuzzle.difficulty) => {
@@ -336,8 +304,56 @@ export default function App() {
         }
         return next;
       });
+      if (difficulty === 'all') {
+        setLastPuzzleId(null);
+      }
     },
     [puzzles]
+  );
+
+  const resumePuzzle = useMemo<PuzzleDefinition | null>(() => {
+    const hasAnyCleared = Object.values(progress).some((r) => r?.cleared);
+    if (lastPuzzleId) {
+      const idx = puzzles.findIndex((p) => p.id === lastPuzzleId);
+      if (idx >= 0) {
+        const lastP = puzzles[idx];
+        if (!progress[lastP.id]?.cleared) {
+          return lastP;
+        }
+        return (
+          puzzles.slice(idx + 1).find((p) => !progress[p.id]?.cleared) ??
+          puzzles.find((p) => !progress[p.id]?.cleared) ??
+          lastP
+        );
+      }
+    }
+    if (hasAnyCleared) {
+      return puzzles.find((p) => !progress[p.id]?.cleared) ?? puzzles[puzzles.length - 1] ?? null;
+    }
+    return null;
+  }, [lastPuzzleId, progress, puzzles]);
+
+  const handleStartFromBeginning = useCallback(() => {
+    selectPuzzle(puzzles[0]);
+  }, [puzzles, selectPuzzle]);
+
+  const handleContinue = useCallback(() => {
+    if (resumePuzzle) {
+      selectPuzzle(resumePuzzle);
+    } else {
+      selectPuzzle(puzzles[0]);
+    }
+  }, [resumePuzzle, puzzles, selectPuzzle]);
+
+  const handleSelectLevel = useCallback(
+    (difficulty: Difficulty) => {
+      const levelPuzzles = puzzles.filter((p) => p.difficulty === difficulty);
+      const target = levelPuzzles.find((p) => !progress[p.id]?.cleared) ?? levelPuzzles[0];
+      if (target) {
+        selectPuzzle(target);
+      }
+    },
+    [puzzles, progress, selectPuzzle]
   );
 
   const currentIndex = puzzles.findIndex((p) => p.id === currentPuzzle.id);
@@ -350,7 +366,7 @@ export default function App() {
   // Keyboard navigation
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (showExample || showStages) return;
+      if (view !== 'play' || showExample || showStages) return;
 
       const head = path[path.length - 1];
       if (!head) return;
@@ -398,6 +414,7 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    view,
     showExample,
     showStages,
     path,
@@ -415,83 +432,114 @@ export default function App() {
   const remainingCells = totalWalkable - path.length;
 
   return (
-    <div className="min-h-[100dvh] bg-[#EAF7FF] text-[#1B3252] flex flex-col">
-      {/* Compact single-row Top Bar across iPhone, iPad, tablet & desktop */}
-      <header className="shrink-0 border-b border-[#CBE4F9] bg-white">
-        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-2 sm:gap-6 px-3 py-2 sm:px-6 sm:py-3">
-          {/* Zone 1: Brand Title */}
-          <button
-            type="button"
-            onClick={() => selectPuzzle(puzzles[0])}
-            className="font-display text-sm sm:text-lg font-extrabold tracking-tight text-[#1B3252] whitespace-nowrap shrink-0 text-left hover:text-[#FF5A7A] transition-colors"
-          >
-            道づくりパズル
-          </button>
+    <>
+      {view === 'home' ? (
+        <HomeScreen
+          puzzles={puzzles}
+          progress={progress}
+          resumePuzzle={resumePuzzle}
+          muted={muted}
+          onStartFromBeginning={handleStartFromBeginning}
+          onContinue={handleContinue}
+          onSelectLevel={handleSelectLevel}
+          onOpenStages={() => setShowStages(true)}
+          onOpenExample={() => setShowExample(true)}
+          onToggleMute={handleToggleMute}
+        />
+      ) : (
+        <div className="min-h-[100dvh] bg-[#EAF7FF] text-[#1B3252] flex flex-col">
+          {/* Compact single-row Top Bar across iPhone, iPad, tablet & desktop */}
+          <header className="shrink-0 border-b border-[#CBE4F9] bg-white">
+            <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-2 sm:gap-6 px-3 py-2 sm:px-6 sm:py-3">
+              {/* Zone 1: Brand Title (returns to Home) */}
+              <button
+                type="button"
+                onClick={() => setView('home')}
+                className="font-display text-sm sm:text-lg font-extrabold tracking-tight text-[#1B3252] whitespace-nowrap shrink-0 text-left hover:text-[#FF5A7A] transition-colors"
+              >
+                道づくりパズル
+              </button>
 
-          {/* Zone 2: Nav links (desktop) */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#4B6584]">
-            <button
-              type="button"
-              onClick={() => setShowStages(true)}
-              className="whitespace-nowrap shrink-0 hover:text-[#1B3252] hover:underline underline-offset-4 transition-colors"
-            >
-              もんだい一覧
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowExample(true)}
-              className="whitespace-nowrap shrink-0 hover:text-[#1B3252] hover:underline underline-offset-4 transition-colors"
-            >
-              れいを見る
-            </button>
-            <button
-              type="button"
-              onClick={handleReset}
-              className="whitespace-nowrap shrink-0 hover:text-[#1B3252] hover:underline underline-offset-4 transition-colors"
-            >
-              やりなおす
-            </button>
-            <button
-              type="button"
-              onClick={handleToggleMute}
-              className="whitespace-nowrap shrink-0 hover:text-[#1B3252] hover:underline underline-offset-4 transition-colors"
-            >
-              {muted ? 'おと：OFF' : 'おと：ON'}
-            </button>
-          </nav>
+              {/* Zone 2: Nav links (desktop) */}
+              <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#4B6584]">
+                <button
+                  type="button"
+                  onClick={() => setView('home')}
+                  className="whitespace-nowrap shrink-0 hover:text-[#1B3252] hover:underline underline-offset-4 transition-colors"
+                >
+                  トップへ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowStages(true)}
+                  className="whitespace-nowrap shrink-0 hover:text-[#1B3252] hover:underline underline-offset-4 transition-colors"
+                >
+                  もんだい一覧
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowExample(true)}
+                  className="whitespace-nowrap shrink-0 hover:text-[#1B3252] hover:underline underline-offset-4 transition-colors"
+                >
+                  れいを見る
+                </button>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="whitespace-nowrap shrink-0 hover:text-[#1B3252] hover:underline underline-offset-4 transition-colors"
+                >
+                  やりなおす
+                </button>
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  className="whitespace-nowrap shrink-0 hover:text-[#1B3252] hover:underline underline-offset-4 transition-colors"
+                >
+                  {muted ? 'おと：OFF' : 'おと：ON'}
+                </button>
+              </nav>
 
-          {/* Zone 3: Quick actions on mobile + Primary CTA */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowStages(true)}
-              className="md:hidden inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-lg border border-[#CBE4F9] bg-[#F4FAFF] px-2.5 py-1.5 font-display text-xs font-bold text-[#1B3252]"
-              aria-label="もんだい一覧"
-            >
-              <List className="h-3.5 w-3.5 text-[#3B82F6]" />
-              <span>一覧</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowExample(true)}
-              className="md:hidden inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-lg border border-[#CBE4F9] bg-[#F4FAFF] px-2.5 py-1.5 font-display text-xs font-bold text-[#1B3252]"
-              aria-label="れいを見る"
-            >
-              <BookOpen className="h-3.5 w-3.5 text-[#3B82F6]" />
-              <span>れい</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleGenerateRandom(currentPuzzle.difficulty)}
-              className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-lg bg-[#FF5A7A] px-2.5 py-1.5 sm:px-4 sm:py-2 font-display text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#E84365] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5A7A]"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">あたらしい問題</span>
-              <span className="sm:hidden">新問</span>
-            </button>
-          </div>
-        </div>
-      </header>
+              {/* Zone 3: Quick actions on mobile + Primary CTA */}
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setView('home')}
+                  className="md:hidden inline-flex items-center justify-center whitespace-nowrap shrink-0 rounded-lg border border-[#CBE4F9] bg-[#F4FAFF] p-1.5 text-[#1B3252]"
+                  aria-label="トップへもどる"
+                  title="トップへもどる"
+                >
+                  <Home className="h-3.5 w-3.5 text-[#3B82F6]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowStages(true)}
+                  className="md:hidden inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-lg border border-[#CBE4F9] bg-[#F4FAFF] px-2.5 py-1.5 font-display text-xs font-bold text-[#1B3252]"
+                  aria-label="もんだい一覧"
+                >
+                  <List className="h-3.5 w-3.5 text-[#3B82F6]" />
+                  <span>一覧</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowExample(true)}
+                  className="md:hidden inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-lg border border-[#CBE4F9] bg-[#F4FAFF] px-2.5 py-1.5 font-display text-xs font-bold text-[#1B3252]"
+                  aria-label="れいを見る"
+                >
+                  <BookOpen className="h-3.5 w-3.5 text-[#3B82F6]" />
+                  <span>れい</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleGenerateRandom(currentPuzzle.difficulty)}
+                  className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-lg bg-[#FF5A7A] px-2.5 py-1.5 sm:px-4 sm:py-2 font-display text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#E84365] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5A7A]"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">あたらしい問題</span>
+                  <span className="sm:hidden">新問</span>
+                </button>
+              </div>
+            </div>
+          </header>
 
       {/* Main Sheet fitted to single viewport */}
       <main className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col justify-center px-2.5 py-2 sm:px-5 sm:py-4 lg:py-6">
@@ -508,48 +556,14 @@ export default function App() {
               <span className="text-xs sm:text-sm font-medium text-[#4B6584] tabular-nums whitespace-nowrap">
                 {currentPuzzle.rows}×{currentPuzzle.cols}
               </span>
-              {currentRecord?.cleared && (
-                <span className="hidden md:inline-flex items-center gap-1 text-xs font-bold text-[#10B981] whitespace-nowrap shrink-0">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>クリア</span>
-                </span>
-              )}
             </div>
 
-            {/* Impression Stamp ("この パズルの かんそう") */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <span className="hidden lg:inline text-xs font-medium text-[#4B6584] whitespace-nowrap">
-                この パズルの かんそう
+            {currentRecord?.cleared && (
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-[#10B981] whitespace-nowrap shrink-0">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>クリア</span>
               </span>
-              <div className="flex items-center gap-1" role="group" aria-label="このパズルのかんそう">
-                {(
-                  [
-                    { id: 'easy', label: 'かんたん', face: '😊' },
-                    { id: 'fun', label: 'おもしろい', face: '😄' },
-                    { id: 'hard', label: 'むずかしい', face: '😣' },
-                  ] as const
-                ).map((item) => {
-                  const active = currentRecord?.impression === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleSetImpression(item.id)}
-                      title={item.label}
-                      aria-label={item.label}
-                      className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                        active
-                          ? 'border-[#FF5A7A] bg-[#FFF0F4] text-[#D6335C] font-bold'
-                          : 'border-[#CBE4F9] bg-white text-[#4B6584] hover:border-[#60A5FA] hover:text-[#1B3252]'
-                      }`}
-                    >
-                      <span aria-hidden="true">{item.face}</span>
-                      <span className="hidden lg:inline">{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Mobile/Portrait compact progress bar above board (< md) */}
@@ -581,7 +595,6 @@ export default function App() {
                 puzzle={currentPuzzle}
                 path={path}
                 status={status}
-                hintCells={hintCells}
                 unreachableCells={unreachableCells}
                 onStepTo={handleStepTo}
                 onRewindTo={handleRewindTo}
@@ -675,7 +688,7 @@ export default function App() {
               </div>
 
               {/* Action Controls */}
-              <div className="grid grid-cols-4 gap-1.5 md:grid-cols-2 md:gap-2.5">
+              <div className="grid grid-cols-3 gap-1.5 md:grid-cols-2 md:gap-2.5">
                 <button
                   type="button"
                   onClick={handleUndo}
@@ -699,16 +712,6 @@ export default function App() {
 
                 <button
                   type="button"
-                  onClick={handleHint}
-                  disabled={status === 'CLEARED'}
-                  className="inline-flex min-h-[42px] md:min-h-[44px] items-center justify-center gap-1 md:gap-2 whitespace-nowrap rounded-xl border border-[#FCD34D] bg-[#FFFBEB] px-2 py-2 md:px-4 font-display text-xs md:text-sm font-bold text-[#92400E] transition-colors hover:bg-[#FEF3C7] disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <Lightbulb className="h-4 w-4 shrink-0 text-[#F59E0B]" />
-                  <span>ヒント</span>
-                </button>
-
-                <button
-                  type="button"
                   onClick={handleToggleMute}
                   className="md:hidden inline-flex min-h-[42px] items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#CBE4F9] bg-white px-2 py-2 font-display text-xs font-bold text-[#1B3252] transition-colors hover:bg-[#F4FAFF]"
                   aria-label={muted ? 'おとをオンにする' : 'おとをオフにする'}
@@ -724,7 +727,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowExample(true)}
-                  className="hidden md:inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#CBE4F9] bg-white px-4 py-2 font-display text-sm font-bold text-[#1B3252] transition-colors hover:bg-[#F4FAFF]"
+                  className="hidden md:col-span-2 md:inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#CBE4F9] bg-white px-4 py-2 font-display text-sm font-bold text-[#1B3252] transition-colors hover:bg-[#F4FAFF]"
                 >
                   <BookOpen className="h-4 w-4 shrink-0 text-[#3B82F6]" />
                   <span>れいを見る</span>
@@ -799,11 +802,13 @@ export default function App() {
                 </ol>
               </section>
 
-              <PWAInstallButton />
+      <PWAInstallButton />
             </aside>
           </div>
         </div>
       </main>
+        </div>
+      )}
 
       <ExampleModal open={showExample} onClose={() => setShowExample(false)} />
       <StageDrawer
@@ -816,6 +821,6 @@ export default function App() {
         onClearChecks={handleClearChecks}
         onClose={() => setShowStages(false)}
       />
-    </div>
+    </>
   );
 }

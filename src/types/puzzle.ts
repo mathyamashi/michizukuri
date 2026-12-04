@@ -5,8 +5,6 @@ export interface Coord {
 
 export type Difficulty = 'beginner' | 'intermediate' | 'advanced';
 
-export type Impression = 'easy' | 'fun' | 'hard';
-
 export interface PuzzleDefinition {
   id: string;
   numberLabel: string;
@@ -25,7 +23,6 @@ export interface PuzzleDefinition {
 
 export interface StageRecord {
   cleared: boolean;
-  impression?: Impression;
   bestMoves?: number;
   clearedAt?: string;
 }

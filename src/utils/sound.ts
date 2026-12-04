@@ -65,11 +65,6 @@ class SoundEffects {
     this.playTone(329.63, 0.16, 'triangle', 0.06, 0.09);
   }
 
-  public playHint() {
-    this.playTone(587.33, 0.09, 'sine', 0.06, 0);
-    this.playTone(783.99, 0.13, 'sine', 0.06, 0.08);
-  }
-
   public playClear() {
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((n, idx) => {
