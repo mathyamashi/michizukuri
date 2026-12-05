@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Coord, GameStatus, PuzzleDefinition } from '../types/puzzle';
 import { coordKey, isAdjacent, sameCoord } from '../utils/puzzleEngine';
+import { IceCastleSvg } from './IceCastleSvg';
 import { PenguinSvg } from './PenguinSvg';
 
 interface PuzzleBoardProps {
@@ -255,17 +256,33 @@ export const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
                   </span>
                 )}
                 {isGoal && (
-                  <span
-                    className={`pointer-events-none absolute bottom-1 right-1 z-20 rounded bg-[#F59E0B]/20 px-1 py-0.5 font-display font-extrabold tracking-tight text-[#B45309] leading-none ${
-                      compact ? 'text-[9px]' : puzzle.rows >= 7 ? 'text-[9px] sm:text-[11px]' : 'text-[10px] sm:text-xs'
-                    }`}
-                  >
-                    ゴール
-                  </span>
+                  <>
+                    <div className="pointer-events-none relative z-[15] mb-2 sm:mb-3 flex items-center justify-center">
+                      <IceCastleSvg
+                        celebrate={status === 'CLEARED'}
+                        className={
+                          compact
+                            ? 'w-6 h-6 sm:w-8 sm:h-8'
+                            : puzzle.rows >= 7
+                            ? 'w-6 h-6 sm:w-8 sm:h-8'
+                            : puzzle.rows === 6
+                            ? 'w-7 h-7 sm:w-9 sm:h-9'
+                            : 'w-8 h-8 sm:w-10 sm:h-10'
+                        }
+                      />
+                    </div>
+                    <span
+                      className={`pointer-events-none absolute bottom-1 right-1 z-20 rounded bg-[#F59E0B]/20 px-1 py-0.5 font-display font-extrabold tracking-tight text-[#B45309] leading-none ${
+                        compact ? 'text-[9px]' : puzzle.rows >= 7 ? 'text-[9px] sm:text-[11px]' : 'text-[10px] sm:text-xs'
+                      }`}
+                    >
+                      ゴール
+                    </span>
+                  </>
                 )}
 
                 {/* Subtle next-step ice affordance dot */}
-                {isNextValid && (
+                {isNextValid && !isGoal && (
                   <span className="pointer-events-none h-2.5 w-2.5 rounded-full bg-[#38BDF8]/40 transition-transform duration-150" />
                 )}
 

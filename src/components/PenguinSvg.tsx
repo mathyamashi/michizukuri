@@ -56,16 +56,6 @@ export const PenguinSvg: React.FC<PenguinSvgProps> = ({ className = 'w-10 h-10',
         strokeLinejoin="round"
       />
 
-      {/* Little Head Tuft */}
-      <path
-        d="M30 10C29.5 6.5 32.5 5.5 33.5 8.5C35 6.5 37 8 35.5 10.5"
-        fill="#3B82F6"
-        stroke="#1B3252"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-
       {/* Chubby Main Body */}
       <path
         d="M32 9.5C20.5 9.5 14.5 17.5 14.5 31.5C14.5 44.5 19 54 32 54C45 54 49.5 44.5 49.5 31.5C49.5 17.5 43.5 9.5 32 9.5Z"
@@ -106,6 +96,50 @@ export const PenguinSvg: React.FC<PenguinSvgProps> = ({ className = 'w-10 h-10',
         strokeWidth="1.7"
         strokeLinejoin="round"
       />
+
+      {/* Cute Coral-Pink Ribbon Bow on Head */}
+      <g transform="rotate(-7 32 9.6)">
+        {/* Left Ribbon Loop */}
+        <path
+          d="M30.5 9.2C25.5 3.6 19.5 4.6 20.4 9.8C21.1 13.8 26.7 13.6 30.8 10.2Z"
+          fill="#FF5A7A"
+          stroke="#1B3252"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        {/* Right Ribbon Loop */}
+        <path
+          d="M33.5 9.2C38.5 3.6 44.5 4.6 43.6 9.8C42.9 13.8 37.3 13.6 33.2 10.2Z"
+          fill="#FF5A7A"
+          stroke="#1B3252"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        {/* Soft Inner Crease & Highlights */}
+        <path
+          d="M23.5 8.1C25.4 8.5 27.2 9.1 28.6 9.6"
+          stroke="#FFC2D1"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+        <path
+          d="M40.5 8.1C38.6 8.5 36.8 9.1 35.4 9.6"
+          stroke="#FFC2D1"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+        {/* Center Knot */}
+        <ellipse
+          cx="32"
+          cy="9.6"
+          rx="2.9"
+          ry="2.6"
+          fill="#FF477E"
+          stroke="#1B3252"
+          strokeWidth="1.8"
+        />
+        <circle cx="31.1" cy="8.7" r="0.85" fill="#FFFFFF" opacity="0.85" />
+      </g>
     </svg>
   );
 };
