@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check, RotateCcw, Sparkles, X } from 'lucide-react';
 import { Difficulty, ProgressMap, PuzzleDefinition } from '../types/puzzle';
+import { DifficultyRuby, MonRuby } from './RubyText';
 
 interface StageDrawerProps {
   open: boolean;
@@ -51,7 +52,7 @@ export const StageDrawer: React.FC<StageDrawerProps> = ({
               もんだい いちらん
             </h2>
             <p className="mt-0.5 text-xs text-[#4B6584] tabular-nums">
-              クリア：{clearedCount} / {puzzles.length} もん
+              クリア：{clearedCount} / {puzzles.length} <MonRuby rtClassName="text-[8px] font-bold leading-none" />
             </p>
           </div>
           <button
@@ -68,25 +69,18 @@ export const StageDrawer: React.FC<StageDrawerProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#DCEEFF] bg-[#F4FAFF] px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1 rounded-lg bg-[#E0F0FF] p-1">
-              {(
-                [
-                  { id: 'all', label: 'すべて' },
-                  { id: 'beginner', label: '初級' },
-                  { id: 'intermediate', label: '中級' },
-                  { id: 'advanced', label: '上級' },
-                ] as const
-              ).map((tab) => (
+              {(['all', 'beginner', 'intermediate', 'advanced'] as const).map((tabId) => (
                 <button
-                  key={tab.id}
+                  key={tabId}
                   type="button"
-                  onClick={() => setFilter(tab.id)}
-                  className={`whitespace-nowrap shrink-0 rounded-md px-3 py-1.5 font-display text-xs font-bold transition-colors ${
-                    filter === tab.id
+                  onClick={() => setFilter(tabId)}
+                  className={`whitespace-nowrap shrink-0 rounded-md px-3 pt-1.5 pb-1 font-display text-xs font-bold leading-snug transition-colors ${
+                    filter === tabId
                       ? 'bg-white text-[#1B3252] shadow-sm'
                       : 'text-[#4B6584] hover:text-[#1B3252]'
                   }`}
                 >
-                  {tab.label}
+                  {tabId === 'all' ? 'すべて' : <DifficultyRuby difficulty={tabId} />}
                 </button>
               ))}
             </div>
@@ -136,8 +130,8 @@ export const StageDrawer: React.FC<StageDrawerProps> = ({
                 }`}
               >
                 <div className="min-w-0">
-                  <p className="font-display text-sm font-extrabold text-[#FF5A7A]">
-                    {p.difficultyLabel} {p.numberLabel}
+                  <p className="font-display text-sm font-extrabold leading-snug text-[#FF5A7A]">
+                    <DifficultyRuby difficulty={p.difficulty} /> {p.numberLabel}
                   </p>
                   <div className="mt-1 flex items-center gap-2 text-xs text-[#4B6584]">
                     <span className="tabular-nums">

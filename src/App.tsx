@@ -16,7 +16,7 @@ import { ExampleModal } from './components/ExampleModal';
 import { HomeScreen } from './components/HomeScreen';
 import { PenguinSvg } from './components/PenguinSvg';
 import { PuzzleBoard } from './components/PuzzleBoard';
-import { PWAInstallButton } from './components/PWAInstallButton';
+import { DifficultyRuby, MonRuby } from './components/RubyText';
 import { StageDrawer } from './components/StageDrawer';
 import {
   Coord,
@@ -547,8 +547,8 @@ export default function App() {
           {/* Page Header Strip */}
           <div className="flex items-center justify-between gap-2 border-b border-[#DCEEFF] bg-[#F4FAFF] px-3 py-2 sm:px-6 sm:py-3">
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-              <h1 className="inline-flex items-center gap-1.5 font-display text-sm sm:text-base font-extrabold text-[#FF5A7A] whitespace-nowrap shrink-0">
-                <span>{currentPuzzle.difficultyLabel}</span>
+              <h1 className="inline-flex items-center gap-1.5 pt-0.5 font-display text-sm sm:text-base font-extrabold leading-snug text-[#FF5A7A] whitespace-nowrap shrink-0">
+                <DifficultyRuby difficulty={currentPuzzle.difficulty} />
                 <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#FF5A7A] px-1.5 text-xs sm:text-sm font-extrabold text-white tabular-nums">
                   {currentPuzzle.numberLabel}
                 </span>
@@ -631,7 +631,9 @@ export default function App() {
                         onClick={() => handleGenerateRandom(currentPuzzle.difficulty)}
                         className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-lg bg-[#10B981] px-2.5 py-1 font-display text-xs font-bold text-white hover:bg-[#059669] transition-colors"
                       >
-                        <span>もう1もん</span>
+                        <span className="pt-0.5 leading-snug">
+                          もう1<MonRuby />
+                        </span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
                     )}
@@ -801,8 +803,6 @@ export default function App() {
                   </li>
                 </ol>
               </section>
-
-      <PWAInstallButton />
             </aside>
           </div>
         </div>

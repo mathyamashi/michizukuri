@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { Difficulty, ProgressMap, PuzzleDefinition } from '../types/puzzle';
 import { PenguinSvg } from './PenguinSvg';
-import { PWAInstallButton } from './PWAInstallButton';
+import { DifficultyRuby, MonRuby } from './RubyText';
 
 interface HomeScreenProps {
   puzzles: PuzzleDefinition[];
@@ -131,7 +131,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   道づくりパズル
                 </h1>
                 <p className="mt-0.5 text-xs sm:text-sm text-[#4B6584]">
-                  ペンギンをよけて、すべてのマスを 1かいずつ とおろう！
+                  ペンギンをよけて、すべてのマスを 1かいずつ 通ろう！
                 </p>
               </div>
             </div>
@@ -139,7 +139,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBE4F9] bg-[#F4FAFF] px-3 py-1.5 text-xs sm:text-sm font-display font-bold text-[#1B3252] tabular-nums shrink-0">
               <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
               <span>
-                クリア {totalCleared} / {puzzles.length} もん
+                クリア {totalCleared} / {puzzles.length} <MonRuby />
               </span>
             </div>
           </div>
@@ -158,12 +158,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       <Play className="h-5 w-5 fill-current" />
                     </span>
                     <div className="min-w-0">
-                      <span className="block font-display text-base sm:text-lg font-extrabold leading-tight">
-                        つづきから
+                      <span className="block pt-0.5 font-display text-base sm:text-lg font-extrabold leading-snug">
+                        <ruby>
+                          続<rp>(</rp>
+                          <rt className="text-[10px] font-bold">つづ</rt>
+                          <rp>)</rp>
+                        </ruby>
+                        きから
                       </span>
                       <span className="mt-0.5 block text-xs font-medium text-white/90 truncate">
-                        {resumePuzzle.difficultyLabel} {resumePuzzle.numberLabel}（
-                        {resumePuzzle.rows}×{resumePuzzle.cols}）から
+                        <DifficultyRuby
+                          difficulty={resumePuzzle.difficulty}
+                          rtClassName="text-[8px] font-bold leading-none"
+                        />{' '}
+                        {resumePuzzle.numberLabel}（{resumePuzzle.rows}×{resumePuzzle.cols}）から
                       </span>
                     </div>
                   </div>
@@ -179,11 +187,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       <RotateCcw className="h-5 w-5" />
                     </span>
                     <div className="min-w-0">
-                      <span className="block font-display text-base sm:text-lg font-extrabold leading-tight">
-                        さいしょから
+                      <span className="block pt-0.5 font-display text-base sm:text-lg font-extrabold leading-snug">
+                        <ruby>
+                          最<rp>(</rp>
+                          <rt className="text-[10px] font-bold">さい</rt>
+                          <rp>)</rp>初<rp>(</rp>
+                          <rt className="text-[10px] font-bold">しょ</rt>
+                          <rp>)</rp>
+                        </ruby>
+                        から
                       </span>
                       <span className="mt-0.5 block text-xs font-medium text-[#4B6584]">
-                        初級 1（4×4）からあそぶ
+                        <DifficultyRuby
+                          difficulty="beginner"
+                          rtClassName="text-[8px] font-bold leading-none"
+                        />{' '}
+                        1（4×4）からあそぶ
                       </span>
                     </div>
                   </div>
@@ -196,8 +215,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#FF5A7A] px-5 py-3.5 sm:py-4 text-white shadow-sm transition-colors hover:bg-[#E84365] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5A7A]"
               >
                 <Play className="h-5 w-5 fill-current" />
-                <span className="font-display text-base sm:text-lg font-extrabold">
-                  さいしょから はじめる（初級 1）
+                <span className="pt-0.5 font-display text-base sm:text-lg font-extrabold leading-snug">
+                  <ruby>
+                    最<rp>(</rp>
+                    <rt className="text-[10px] font-bold">さい</rt>
+                    <rp>)</rp>初<rp>(</rp>
+                    <rt className="text-[10px] font-bold">しょ</rt>
+                    <rp>)</rp>
+                  </ruby>
+                  から はじめる（<DifficultyRuby difficulty="beginner" /> 1）
                 </span>
               </button>
             )}
@@ -227,9 +253,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   >
                     <div className="flex sm:w-full items-center sm:justify-between gap-2.5">
                       <span
-                        className={`inline-flex items-center justify-center rounded-lg px-2.5 py-1 font-display text-xs sm:text-sm font-extrabold ${card.badgeBg}`}
+                        className={`inline-flex items-center justify-center rounded-lg px-2.5 pt-1.5 pb-1 font-display text-xs sm:text-sm font-extrabold leading-snug ${card.badgeBg}`}
                       >
-                        {card.label}
+                        <DifficultyRuby difficulty={card.difficulty} />
                       </span>
                       <span className="text-xs font-medium text-[#4B6584] tabular-nums">
                         {card.sizeText}
@@ -255,17 +281,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
 
           {/* Secondary Actions */}
-          <div className="mt-4 sm:mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#DCEEFF] pt-3.5 sm:pt-4">
+          <div className="mt-4 sm:mt-5 flex items-center justify-center sm:justify-start border-t border-[#DCEEFF] pt-3.5 sm:pt-4">
             <button
               type="button"
               onClick={onOpenStages}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBE4F9] bg-white px-3.5 py-2 font-display text-xs sm:text-sm font-bold text-[#1B3252] transition-colors hover:border-[#60A5FA] hover:bg-[#F4FAFF]"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-[#CBE4F9] bg-white px-4 py-2 font-display text-xs sm:text-sm font-bold text-[#1B3252] transition-colors hover:border-[#60A5FA] hover:bg-[#F4FAFF]"
             >
               <List className="h-4 w-4 text-[#3B82F6]" />
               <span>もんだい一覧からえらぶ</span>
             </button>
-
-            <PWAInstallButton />
           </div>
         </div>
       </main>
